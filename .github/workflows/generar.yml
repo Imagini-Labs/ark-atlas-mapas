@@ -90,7 +90,18 @@ jobs:
 
       - name: Recortar cada región
         run: |
-          osmium extract -c trabajo/extract.json --strategy smart --set-bounds --overwrite pais.osm.pbf
+          # De a 4 regiones: todas juntas agotan la memoria del equipo de GitHub.
+          python3 - <<'PY'
+          import json
+          c = json.load(open("trabajo/extract.json"))
+          ex = c["extracts"]
+          for n in range(0, len(ex), 4):
+              json.dump({"directory": c["directory"], "extracts": ex[n:n + 4]}, open(f"trabajo/lote-{n // 4:02d}.json", "w"))
+          PY
+          for lote in trabajo/lote-*.json; do
+            echo "== $lote"
+            osmium extract -c "$lote" --strategy smart --set-bounds --overwrite pais.osm.pbf
+          done
           rm pais.osm.pbf
           ls -lh trabajo/pbf
 
