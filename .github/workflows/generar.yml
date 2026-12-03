@@ -85,7 +85,7 @@ jobs:
         run: |
           osmium tags-filter pais.osm.pbf "r/admin_level=${{ matrix.pais.admin_level }}" -o limites.osm.pbf --overwrite
           osmium export limites.osm.pbf -f geojsonseq --geometry-types=polygon -o limites.geojsonseq --overwrite
-          python3 scripts/regiones.py limites.geojsonseq "$PAIS" trabajo
+          python3 scripts/regiones.py limites.geojsonseq "$PAIS" "${{ matrix.pais.admin_level }}" trabajo
           mkdir -p trabajo/pbf
 
       - name: Recortar cada región

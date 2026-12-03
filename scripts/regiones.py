@@ -7,7 +7,7 @@ Salida (en la carpeta de trabajo):
   - extract.json   configuración para `osmium extract -c` (un polígono por región, con margen de ~5 km);
   - regiones.json  datos de cada región para el catálogo (nombre, código, polígono simplificado, recuadro).
 
-Uso: python3 regiones.py <limites.geojsonseq> <pais_id> <carpeta_salida>
+Uso: python3 regiones.py <limites.geojsonseq> <pais_id> <admin_level> <carpeta_salida>
 """
 import json
 import re
@@ -28,7 +28,7 @@ def slug(texto: str) -> str:
 
 
 def main() -> None:
-    entrada, pais, salida = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+    entrada, pais, nivel, salida = sys.argv[1], sys.argv[2], str(sys.argv[3]), Path(sys.argv[4]).resolve()
     salida.mkdir(parents=True, exist_ok=True)
     (salida / "poligonos").mkdir(exist_ok=True)
 
@@ -40,7 +40,8 @@ def main() -> None:
                 continue
             feat = json.loads(linea)
             props = feat.get("properties") or {}
-            if props.get("boundary") != "administrative":
+            # Solo el nivel pedido: el filtro de osmium también trae límites más chicos (barrios, departamentos).
+            if props.get("boundary") != "administrative" or str(props.get("admin_level", "")) != nivel:
                 continue
             iso = props.get("ISO3166-2", "")
             # Solo regiones de este país (el archivo de Geofabrik trae pedazos de países vecinos).
