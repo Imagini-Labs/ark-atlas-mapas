@@ -61,6 +61,13 @@ def main() -> None:
 
     if not por_region:
         sys.exit("No se encontraron regiones: revisar admin_level o el archivo de límites.")
+    # Si el país usa códigos ISO 3166-2, lo que no tiene código son islotes o errores de etiquetado
+    # (p. ej. "Cayo Ratón" o "Isla de la Plata" marcados como provincia): se descartan.
+    if any(r["iso"] for r in por_region.values()):
+        sueltos = [r["nombre"] for r in por_region.values() if not r["iso"]]
+        if sueltos:
+            print("Sin código ISO, se descartan:", ", ".join(sueltos))
+        por_region = {k: r for k, r in por_region.items() if r["iso"]}
 
     extractos, regiones = [], []
     for r in sorted(por_region.values(), key=lambda r: slug(r["nombre"])):
