@@ -1,0 +1,156 @@
+# Genera los mapas sin Internet de ARK Atlas, un archivo por provincia/estado, a partir de OpenStreetMap.
+# Corre a mano (elegir país o "todos") y una vez por mes para todos los países de paises.json.
+# Datos © colaboradores de OpenStreetMap (ODbL). Extractos de Geofabrik.
+name: Generar mapas
+
+on:
+  workflow_dispatch:
+    inputs:
+      pais:
+        description: 'id del país en paises.json (ar, cl…) o "todos"'
+        required: true
+        default: ar
+  schedule:
+    - cron: "17 6 3 * *" # día 3 de cada mes, 03:17 de Argentina
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generar-mapas
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    outputs:
+      paises: ${{ steps.lista.outputs.paises }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: lista
+        env:
+          ELEGIDO: ${{ github.event.inputs.pais || 'todos' }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          paises = json.load(open("paises.json"))
+          elegido = os.environ["ELEGIDO"].strip().lower()
+          if elegido != "todos":
+              paises = [p for p in paises if p["id"] == elegido]
+              if not paises:
+                  raise SystemExit(f"País {elegido} no está en paises.json")
+          print("paises=" + json.dumps(paises))
+          PY
+
+  generar:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        pais: ${{ fromJson(needs.preparar.outputs.paises) }}
+    env:
+      PAIS: ${{ matrix.pais.id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Herramientas (osmium, shapely, osmosis + mapsforge-map-writer)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install --quiet shapely
+          mkdir -p "$HOME/osmosis" && cd "$HOME/osmosis"
+          gh release download -R openstreetmap/osmosis --pattern 'osmosis-*' --clobber
+          ls -l
+          f=$(ls osmosis-* | head -1)
+          case "$f" in *.zip) unzip -q "$f" ;; *) tar xf "$f" ;; esac
+          echo "$(dirname "$(find "$HOME/osmosis" -path '*/bin/osmosis' | head -1)")" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.openstreetmap/osmosis/plugins"
+          curl -fsSL -o "$HOME/.openstreetmap/osmosis/plugins/mapsforge-map-writer.jar" \
+            https://repo1.maven.org/maven2/org/mapsforge/mapsforge-map-writer/0.25.0/mapsforge-map-writer-0.25.0-jar-with-dependencies.jar
+
+      - name: Bajar ${{ matrix.pais.nombre }} de Geofabrik
+        run: |
+          curl -fsSL -o pais.osm.pbf "https://download.geofabrik.de/${{ matrix.pais.geofabrik }}-latest.osm.pbf"
+          ls -lh pais.osm.pbf
+
+      - name: Límites de provincias/estados
+        run: |
+          osmium tags-filter pais.osm.pbf "r/admin_level=${{ matrix.pais.admin_level }}" -o limites.osm.pbf --overwrite
+          osmium export limites.osm.pbf -f geojsonseq --geometry-types=polygon -o limites.geojsonseq --overwrite
+          python3 scripts/regiones.py limites.geojsonseq "$PAIS" trabajo
+          mkdir -p trabajo/pbf
+
+      - name: Recortar cada región
+        run: |
+          osmium extract -c trabajo/extract.json --strategy smart --set-bounds --overwrite pais.osm.pbf
+          rm pais.osm.pbf
+          ls -lh trabajo/pbf
+
+      - name: Convertir a mapas de la app (mapsforge)
+        run: |
+          mkdir -p mapas
+          for pbf in trabajo/pbf/*.osm.pbf; do
+            id=$(basename "$pbf" .osm.pbf)
+            size=$(stat -c %s "$pbf")
+            # Regiones grandes en disco (más lento, sin quedarse sin memoria).
+            if [ "$size" -gt 60000000 ]; then tipo=hd; else tipo=ram; fi
+            echo "== $id ($((size/1048576)) MB, $tipo)"
+            JAVACMD_OPTIONS="-Xmx12g" osmosis -q --rbf file="$pbf" \
+              --mapfile-writer file="mapas/$id.map" type=$tipo preferred-languages=es,en \
+              comment="ARK Atlas - datos (c) colaboradores de OpenStreetMap (ODbL)" \
+              || echo "FALLÓ $id"
+          done
+          ls -lh mapas
+
+      - name: Publicar en la versión "mapas-${{ matrix.pais.id }}"
+        run: |
+          tag="mapas-$PAIS"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Mapas ${{ matrix.pais.nombre }}" \
+            --notes "Mapas sin Internet de ARK Atlas por provincia/estado. Datos © colaboradores de OpenStreetMap (ODbL), extracto de Geofabrik."
+          gh release upload "$tag" mapas/*.map --clobber
+          python3 scripts/catalogo.py "catalogo-$PAIS.json" trabajo/regiones.json mapas \
+            "https://github.com/${{ github.repository }}/releases/download/$tag"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalogo-${{ matrix.pais.id }}
+          path: catalogo-${{ matrix.pais.id }}.json
+
+  catalogo:
+    needs: generar
+    if: always() && needs.generar.result != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: catalogo-*
+          merge-multiple: true
+      - name: Unir catálogos y guardar catalogo.json
+        run: |
+          python3 - <<'PY'
+          import datetime, glob, json, os
+          cat = json.load(open("catalogo.json")) if os.path.exists("catalogo.json") else {"version": 1, "regiones": []}
+          for f in glob.glob("catalogo-*.json"):
+              nuevo = json.load(open(f))["regiones"]
+              paises = {r["pais"] for r in nuevo}
+              cat["regiones"] = [r for r in cat["regiones"] if r["pais"] not in paises] + nuevo
+          cat["regiones"].sort(key=lambda r: (r["pais"], r["id"]))
+          cat["actualizado"] = datetime.date.today().isoformat()
+          json.dump(cat, open("catalogo.json", "w"), ensure_ascii=False, separators=(",", ":"))
+          print(len(cat["regiones"]), "regiones en el catálogo")
+          PY
+          rm -f catalogo-*.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalogo.json
+          git diff --cached --quiet || git commit -m "Catálogo de mapas $(date +%Y-%m-%d)"
+          git push
