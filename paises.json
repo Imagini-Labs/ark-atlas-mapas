@@ -1,19 +1,139 @@
 [
-  {"id": "ar", "nombre": "Argentina", "geofabrik": "south-america/argentina", "admin_level": 4},
-  {"id": "bo", "nombre": "Bolivia", "geofabrik": "south-america/bolivia", "admin_level": 4},
-  {"id": "cl", "nombre": "Chile", "geofabrik": "south-america/chile", "admin_level": 4},
-  {"id": "co", "nombre": "Colombia", "geofabrik": "south-america/colombia", "admin_level": 4},
-  {"id": "cr", "nombre": "Costa Rica", "geofabrik": "central-america/costa-rica", "admin_level": 4},
-  {"id": "ec", "nombre": "Ecuador", "geofabrik": "south-america/ecuador", "admin_level": 4},
-  {"id": "sv", "nombre": "El Salvador", "geofabrik": "central-america/el-salvador", "admin_level": 4},
-  {"id": "es", "nombre": "España", "geofabrik": "europe/spain", "admin_level": 4},
-  {"id": "gt", "nombre": "Guatemala", "geofabrik": "central-america/guatemala", "admin_level": 4},
-  {"id": "hn", "nombre": "Honduras", "geofabrik": "central-america/honduras", "admin_level": 4},
-  {"id": "ni", "nombre": "Nicaragua", "geofabrik": "central-america/nicaragua", "admin_level": 4},
-  {"id": "pa", "nombre": "Panamá", "geofabrik": "central-america/panama", "admin_level": 4},
-  {"id": "py", "nombre": "Paraguay", "geofabrik": "south-america/paraguay", "admin_level": 4},
-  {"id": "pe", "nombre": "Perú", "geofabrik": "south-america/peru", "admin_level": 4},
-  {"id": "do", "nombre": "República Dominicana", "geofabrik": "central-america/haiti-and-domrep", "admin_level": 4},
-  {"id": "uy", "nombre": "Uruguay", "geofabrik": "south-america/uruguay", "admin_level": 4},
-  {"id": "ve", "nombre": "Venezuela", "geofabrik": "south-america/venezuela", "admin_level": 4}
+ {
+  "id": "ar",
+  "nombre": "Argentina",
+  "geofabrik": "south-america/argentina",
+  "admin_level": 4
+ },
+ {
+  "id": "bo",
+  "nombre": "Bolivia",
+  "geofabrik": "south-america/bolivia",
+  "admin_level": 4
+ },
+ {
+  "id": "cl",
+  "nombre": "Chile",
+  "geofabrik": "south-america/chile",
+  "admin_level": 4
+ },
+ {
+  "id": "co",
+  "nombre": "Colombia",
+  "geofabrik": "south-america/colombia",
+  "admin_level": 4
+ },
+ {
+  "id": "cr",
+  "nombre": "Costa Rica",
+  "geofabrik": "central-america/costa-rica",
+  "admin_level": 4
+ },
+ {
+  "id": "ec",
+  "nombre": "Ecuador",
+  "geofabrik": "south-america/ecuador",
+  "admin_level": 4
+ },
+ {
+  "id": "sv",
+  "nombre": "El Salvador",
+  "geofabrik": "central-america/el-salvador",
+  "admin_level": 4
+ },
+ {
+  "id": "es",
+  "nombre": "España",
+  "geofabrik": "europe/spain",
+  "admin_level": 4
+ },
+ {
+  "id": "gt",
+  "nombre": "Guatemala",
+  "geofabrik": "central-america/guatemala",
+  "admin_level": 4
+ },
+ {
+  "id": "hn",
+  "nombre": "Honduras",
+  "geofabrik": "central-america/honduras",
+  "admin_level": 4
+ },
+ {
+  "id": "ni",
+  "nombre": "Nicaragua",
+  "geofabrik": "central-america/nicaragua",
+  "admin_level": 4
+ },
+ {
+  "id": "pa",
+  "nombre": "Panamá",
+  "geofabrik": "central-america/panama",
+  "admin_level": 4
+ },
+ {
+  "id": "py",
+  "nombre": "Paraguay",
+  "geofabrik": "south-america/paraguay",
+  "admin_level": 4
+ },
+ {
+  "id": "pe",
+  "nombre": "Perú",
+  "geofabrik": "south-america/peru",
+  "admin_level": 4
+ },
+ {
+  "id": "do",
+  "nombre": "República Dominicana",
+  "geofabrik": "central-america/haiti-and-domrep",
+  "admin_level": 4
+ },
+ {
+  "id": "uy",
+  "nombre": "Uruguay",
+  "geofabrik": "south-america/uruguay",
+  "admin_level": 4
+ },
+ {
+  "id": "ve",
+  "nombre": "Venezuela",
+  "geofabrik": "south-america/venezuela",
+  "admin_level": 4
+ },
+ {
+  "id": "pr",
+  "nombre": "Puerto Rico",
+  "geofabrik": "north-america/us/puerto-rico",
+  "admin_level": 4,
+  "todas": true
+ },
+ {
+  "id": "vi",
+  "nombre": "Islas Vírgenes de EE. UU.",
+  "geofabrik": "north-america/us/us-virgin-islands",
+  "admin_level": 4,
+  "todas": true
+ },
+ {
+  "id": "gu",
+  "nombre": "Guam, Marianas del Norte y Samoa Americana",
+  "geofabrik": "australia-oceania/american-oceania",
+  "admin_level": 4,
+  "todas": true
+ },
+ {
+  "id": "mh",
+  "nombre": "Islas Marshall",
+  "geofabrik": "australia-oceania/marshall-islands",
+  "admin_level": 2,
+  "todas": true
+ },
+ {
+  "id": "pw",
+  "nombre": "Palaos",
+  "geofabrik": "australia-oceania/palau",
+  "admin_level": 2,
+  "todas": true
+ }
 ]

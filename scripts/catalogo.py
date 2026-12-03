@@ -19,8 +19,10 @@ def main() -> None:
     hoy = datetime.date.today().isoformat()
     cat = json.loads(cat_path.read_text()) if cat_path.exists() else {"version": 1, "regiones": []}
     nuevas = json.loads(reg_path.read_text())
+    # Se reemplaza por id de región (un extracto puede traer varios países, p. ej. Guam + Samoa).
+    ids = {r["id"].split("-")[0] for r in nuevas}
     paises = {r["pais"] for r in nuevas}
-    otras = [r for r in cat["regiones"] if r["pais"] not in paises]
+    otras = [r for r in cat["regiones"] if r["id"].split("-")[0] not in ids]
     hechas = []
     for r in nuevas:
         archivo = mapas / f"{r['id']}.map"

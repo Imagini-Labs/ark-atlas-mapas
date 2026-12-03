@@ -87,7 +87,7 @@ jobs:
         run: |
           osmium tags-filter pais.osm.pbf "r/admin_level=${{ matrix.pais.admin_level }}" -o limites.osm.pbf --overwrite
           osmium export limites.osm.pbf -f geojsonseq --geometry-types=polygon -o limites.geojsonseq --overwrite
-          python3 scripts/regiones.py limites.geojsonseq "$PAIS" "${{ matrix.pais.admin_level }}" trabajo
+          python3 scripts/regiones.py limites.geojsonseq "$PAIS" "${{ matrix.pais.admin_level }}" trabajo ${{ matrix.pais.todas && 'todas' || '' }}
           mkdir -p trabajo/pbf
 
       - name: Recortar cada región
@@ -158,8 +158,8 @@ jobs:
               raise SystemExit("Ningún país terminó: el catálogo queda como estaba.")
           for f in glob.glob("catalogo-*.json"):
               nuevo = json.load(open(f))["regiones"]
-              paises = {r["pais"] for r in nuevo}
-              cat["regiones"] = [r for r in cat["regiones"] if r["pais"] not in paises] + nuevo
+              ids = {r["id"].split("-")[0] for r in nuevo}
+              cat["regiones"] = [r for r in cat["regiones"] if r["id"].split("-")[0] not in ids] + nuevo
           cat["regiones"].sort(key=lambda r: (r["pais"], r["id"]))
           cat["actualizado"] = datetime.date.today().isoformat()
           json.dump(cat, open("catalogo.json", "w"), ensure_ascii=False, separators=(",", ":"))
