@@ -80,7 +80,7 @@ jobs:
       - name: Bajar ${{ matrix.pais.nombre }} de Geofabrik
         run: |
           # Reintentos: con varios países a la vez Geofabrik a veces corta la conexión.
-          curl -fsSL --retry 8 --retry-delay 60 --retry-all-errors -o pais.osm.pbf "https://download.geofabrik.de/${{ matrix.pais.geofabrik }}-latest.osm.pbf"
+          curl -fsSL --retry 15 --retry-delay 120 --retry-all-errors --retry-max-time 2400 -o pais.osm.pbf "https://download.geofabrik.de/${{ matrix.pais.geofabrik }}-latest.osm.pbf"
           ls -lh pais.osm.pbf
 
       - name: Límites de provincias/estados
@@ -170,4 +170,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add catalogo.json
           git diff --cached --quiet || git commit -m "Catálogo de mapas $(date +%Y-%m-%d)"
-          git push
+          # Si alguien subió algo mientras tanto, traerlo antes de guardar (hasta 5 intentos).
+          for i in 1 2 3 4 5; do git pull --rebase -q origin main && git push && break; sleep 10; done
