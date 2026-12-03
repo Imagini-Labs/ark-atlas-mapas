@@ -139,6 +139,8 @@ jobs:
           python3 - <<'PY'
           import datetime, glob, json, os
           cat = json.load(open("catalogo.json")) if os.path.exists("catalogo.json") else {"version": 1, "regiones": []}
+          if not glob.glob("catalogo-*.json"):
+              raise SystemExit("Ningún país terminó: el catálogo queda como estaba.")
           for f in glob.glob("catalogo-*.json"):
               nuevo = json.load(open(f))["regiones"]
               paises = {r["pais"] for r in nuevo}
