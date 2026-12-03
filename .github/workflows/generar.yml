@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       pais:
-        description: 'id del país en paises.json (ar, cl…) o "todos"'
+        description: 'ids de paises.json separados por coma (ar,cl…) o "todos"'
         required: true
         default: ar
   schedule:
@@ -36,7 +36,8 @@ jobs:
           paises = json.load(open("paises.json"))
           elegido = os.environ["ELEGIDO"].strip().lower()
           if elegido != "todos":
-              paises = [p for p in paises if p["id"] == elegido]
+              ids = {x.strip() for x in elegido.split(",") if x.strip()}
+              paises = [p for p in paises if p["id"] in ids]
               if not paises:
                   raise SystemExit(f"País {elegido} no está en paises.json")
           print("paises=" + json.dumps(paises))
@@ -48,7 +49,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 6
       matrix:
         pais: ${{ fromJson(needs.preparar.outputs.paises) }}
     env:
@@ -108,17 +109,19 @@ jobs:
       - name: Convertir a mapas de la app (mapsforge)
         run: |
           mkdir -p mapas
-          for pbf in trabajo/pbf/*.osm.pbf; do
-            id=$(basename "$pbf" .osm.pbf)
-            size=$(stat -c %s "$pbf")
+          convertir() {
+            pbf="$1"; id=$(basename "$pbf" .osm.pbf); size=$(stat -c %s "$pbf")
             # Regiones grandes en disco (más lento, sin quedarse sin memoria).
             if [ "$size" -gt 60000000 ]; then tipo=hd; else tipo=ram; fi
             echo "== $id ($((size/1048576)) MB, $tipo)"
-            JAVACMD_OPTIONS="-Xmx12g" osmosis -q --rbf file="$pbf" \
+            JAVACMD_OPTIONS="-Xmx4g" osmosis -q --rbf file="$pbf" \
               --mapfile-writer file="mapas/$id.map" type=$tipo preferred-languages=es,en \
               comment="ARK Atlas - datos (c) colaboradores de OpenStreetMap (ODbL)" \
-              || echo "FALLÓ $id"
-          done
+              || { echo "FALLÓ $id"; rm -f "mapas/$id.map"; }
+          }
+          export -f convertir
+          # De a 3 a la vez (4 núcleos y 16 GB en los equipos de GitHub para repositorios públicos); las más grandes primero.
+          ls -S trabajo/pbf/*.osm.pbf | xargs -P 3 -I{} bash -c 'convertir "{}"'
           ls -lh mapas
 
       - name: Publicar en la versión "mapas-${{ matrix.pais.id }}"
