@@ -79,7 +79,8 @@ jobs:
 
       - name: Bajar ${{ matrix.pais.nombre }} de Geofabrik
         run: |
-          curl -fsSL -o pais.osm.pbf "https://download.geofabrik.de/${{ matrix.pais.geofabrik }}-latest.osm.pbf"
+          # Reintentos: con varios países a la vez Geofabrik a veces corta la conexión.
+          curl -fsSL --retry 8 --retry-delay 60 --retry-all-errors -o pais.osm.pbf "https://download.geofabrik.de/${{ matrix.pais.geofabrik }}-latest.osm.pbf"
           ls -lh pais.osm.pbf
 
       - name: Límites de provincias/estados
