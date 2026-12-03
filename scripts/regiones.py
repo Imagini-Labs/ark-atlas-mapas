@@ -55,7 +55,11 @@ def main() -> None:
             geom = shape(feat["geometry"])
             if not geom.is_valid:
                 geom = geom.buffer(0)
-            clave = iso or nombre
+            # Modo "todas" (territorios): solo la relación del territorio, que tiene código ISO3166-1;
+            # descarta municipios sueltos (p. ej. Rota, de las Marianas, etiquetado al mismo nivel).
+            if todas and not props.get("ISO3166-1"):
+                continue
+            clave = props.get("ISO3166-1") if todas else (iso or nombre)
             if clave in por_region:
                 por_region[clave]["geom"] = unary_union([por_region[clave]["geom"], geom])
             else:
